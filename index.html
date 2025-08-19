@@ -711,6 +711,34 @@ window.addEventListener('DOMContentLoaded', safeBoot);
       openDetail?.(Number(id));
     }
   });
+   // —— 写入订单快照（与你现有逻辑一致即可）——
+  function snapshotOrder(){
+    const items = (window.CART || []).map(it => {
+      const p = (window.PRODUCTS || []).find(x => x.id === it.id);
+      if (!p) return null;
+      return { id: p.id, name: p.name, img: p.img, price: p.price, qty: it.qty };
+    }).filter(Boolean);
+
+    localStorage.setItem('PS_ORDER_ITEMS', JSON.stringify(items));
+
+    // 若你有小计/总计，请一并保存（名称要与 check.html 读取的键完全一致）
+    const subtotal = items.reduce((s, it) => s + it.price * it.qty, 0);
+    const totals = { subtotal, shipping: 0, total: subtotal }; // 按你项目改
+    localStorage.setItem('PS_ORDER_TOTALS', JSON.stringify(totals));
+    console.log('[snapshotOrder] saved', {items, totals});
+  }
+
+  // —— 拦截结账按钮：先保存，再跳转 —— 
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('#goCheckout');   // 你的 Pay/Checkout 按钮必须有这个 id
+    if (!a) return;
+
+    e.preventDefault();                         // 阻止浏览器立刻跳转
+    snapshotOrder();                            // 先把订单写入 localStorage
+    setTimeout(() => {                          // 然后再跳转
+      window.location.href = a.getAttribute('href') || 'check.html';
+    }, 0);
+  });
 })();
 </script>
 </body>
